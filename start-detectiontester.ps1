@@ -1107,11 +1107,11 @@ $script:ShowOptionsDialog = {
                                Foreground="{DynamicResource MahApps.Brushes.Gray1}"
                                Text="A new log file is created per session under %LOCALAPPDATA%\DetectionTester\logs. Old logs accumulate; clear them manually as needed."/>
                     <TextBlock Text="Current Session Log:" Style="{StaticResource OptLabel}" Margin="0,4,0,2"/>
-                    <TextBox x:Name="txtLogPath" IsReadOnly="True"
+                    <TextBox x:Name="txtLogPath" IsReadOnly="True" ToolTip="The log file of this session, read only."
                              FontFamily="Cascadia Code, Consolas, Courier New" FontSize="11"
                              Margin="0,0,0,8"/>
                     <TextBlock Text="Log Folder:" Style="{StaticResource OptLabel}" Margin="0,8,0,2"/>
-                    <TextBox x:Name="txtLogDir"  IsReadOnly="True"
+                    <TextBox x:Name="txtLogDir"  IsReadOnly="True" ToolTip="The folder of the log files, read only."
                              FontFamily="Cascadia Code, Consolas, Courier New" FontSize="11"
                              Margin="0,0,0,8"/>
                     <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
