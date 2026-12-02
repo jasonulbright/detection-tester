@@ -25,7 +25,7 @@
 
     ScriptName : start-detectiontester.ps1
     Purpose    : Test Configuration Manager detection methods locally
-    Version    : 2026.11.23.0028
+    Version    : 2026.12.01.0029
     Updated    : 2026-11-07
 #>
 
