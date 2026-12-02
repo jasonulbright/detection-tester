@@ -1,10 +1,16 @@
 # Changelog
 
-## [Unreleased]
+## [2026.12.01.0029] - 2026-12-01
+
+## 2 changes: tooltips for the log path boxes and a synchronized shared module
+
+### Changed
+
+- Synchronize the shared SuiteCommon module.
 
 ### Added
 
-- Tooltips for the log path boxes in Options.
+- Add tooltips to the log path boxes in Options.
 
 ## [2026.11.23.0028] - 2026-11-23
 
