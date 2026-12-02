@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Tooltips for the log path boxes in Options.
+
 ## [2026.11.23.0028] - 2026-11-23
 
 ## 2 grid headers in Title Case
