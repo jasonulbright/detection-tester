@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026.12.05.0030] - 2026-12-05
+
+## 1 change: a synchronized shared module
+
+### Changed
+
+- Synchronize the shared SuiteCommon module.
+
 ## [2026.12.01.0029] - 2026-12-01
 
 ## 2 changes: tooltips for the log path boxes and a synchronized shared module
