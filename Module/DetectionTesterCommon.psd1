@@ -1,6 +1,6 @@
 @{
     RootModule        = 'DetectionTesterCommon.psm1'
-    ModuleVersion     = '2026.12.05.0030'
+    ModuleVersion     = '2026.12.07.0031'
     GUID              = 'a1b2c3d4-5678-9abc-def0-112233445566'
     Author            = 'Jason Ulbright'
     Description       = 'Shared module for Detection Method Testing Tool: detection tests, ARP enumeration, manifest import, export.'
