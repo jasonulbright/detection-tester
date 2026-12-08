@@ -1061,7 +1061,8 @@ $script:ShowOptionsDialog = {
         <!-- Left nav -->
         <Border Grid.Column="0" Grid.Row="0" Background="{DynamicResource MahApps.Brushes.Gray10}">
             <ListBox x:Name="lstNav" SelectedIndex="0" BorderThickness="0" Padding="0,8"
-                     ItemContainerStyle="{StaticResource ThemedListBoxItemStyle}">
+                     ItemContainerStyle="{StaticResource ThemedListBoxItemStyle}"
+                     ToolTip="The pages of the dialog, where you select one to show it.">
                 <ListBoxItem Content="About"   Padding="14,8" FontSize="13"/>
                 <ListBoxItem Content="Logging" Padding="14,8" FontSize="13"/>
             </ListBox>
@@ -1130,8 +1131,8 @@ $script:ShowOptionsDialog = {
         <Border Grid.Row="1" Grid.ColumnSpan="3" Padding="16,12"
                 Background="{DynamicResource MahApps.Brushes.Gray10}">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="btnOK"     Content="OK"     Style="{StaticResource DialogAccentButton}" IsDefault="True"/>
-                <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}"        IsCancel="True"/>
+                <Button x:Name="btnOK"     Content="OK"     Style="{StaticResource DialogAccentButton}" IsDefault="True" ToolTip="Close the dialog."/>
+                <Button x:Name="btnCancel" Content="Cancel" Style="{StaticResource DialogButton}"        IsCancel="True" ToolTip="Close the dialog."/>
             </StackPanel>
         </Border>
     </Grid>
