@@ -1,5 +1,15 @@
 # Changelog
 
+## [2026.12.12.0033] - 2026-12-12
+
+## 4 tooltips reworded in Detection Method Tester
+
+### Changed
+
+- Reword 4 tooltips so every tool says the same thing in the same words.
+- Say "dialog" in the tips of dialog buttons.
+- Add tooltips to controls that had none.
+
 ## [2026.12.07.0032] - 2026-12-07
 
 ## 0 internal references left in the lexicon copy
