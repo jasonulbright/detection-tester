@@ -85,7 +85,7 @@
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="1" Grid.Column="0" Text="Value Name:"    VerticalAlignment="Center" Margin="0,2"/>
                     <TextBox   Grid.Row="1" Grid.Column="1" x:Name="rkvValueName" ToolTip="Enter the name of the registry value to read." Height="26" FontFamily="Cascadia Code, Consolas, Courier New" Margin="0,2"/>
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="2" Grid.Column="0" Text="Operator:"      VerticalAlignment="Center" Margin="0,2"/>
-                    <ComboBox  ItemContainerStyle="{DynamicResource ThemedComboBoxItemStyle}" Grid.Row="2" Grid.Column="1" x:Name="rkvOperator" ToolTip="Select how the registry value is compared with the expected value."  SelectedIndex="0" Margin="0,2">
+                    <ComboBox  ItemContainerStyle="{DynamicResource ThemedComboBoxItemStyle}" Grid.Row="2" Grid.Column="1" x:Name="rkvOperator" ToolTip="Select how the registry value is compared with the expected value. The ordering operators accept a version number or a whole number."  SelectedIndex="0" Margin="0,2">
                         <ComboBoxItem Content="IsEquals"/>
                         <ComboBoxItem Content="GreaterEquals"/>
                         <ComboBoxItem Content="GreaterThan"/>
@@ -215,13 +215,13 @@
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Column="0" Text="Connector:" VerticalAlignment="Center" Margin="0,4"/>
                     <TextBox   Grid.Column="1" x:Name="compoundConnector" Height="26" IsReadOnly="True" Margin="0,2"
                                FontFamily="Cascadia Code, Consolas, Courier New"
-                               ToolTip="The connector that joins the child clauses of the compound clause."/>
+                               ToolTip="This box shows the connector that joins the child clauses of the compound clause."/>
                 </Grid>
                 <TextBlock Style="{DynamicResource FieldLabelStyle}" Text="Clauses:" Margin="0,8,0,4"/>
                 <ListBox x:Name="compoundClauses" Height="160" ItemContainerStyle="{DynamicResource ThemedListBoxItemStyle}"
                          FontFamily="Cascadia Code, Consolas, Courier New"
                          FontSize="11"
-                         ToolTip="The child clauses of the compound clause."/>
+                         ToolTip="This list shows the child clauses of the compound clause."/>
             </StackPanel>
         </Grid>
     </Border>
@@ -270,7 +270,7 @@
             <DataGrid x:Name="dgHistory"
                       Style="{DynamicResource HistoryGridStyle}"
                       CellStyle="{DynamicResource GridCellStyle}"
-                      ToolTip="The tests that ran, with the target, expected value, found value and result.">
+                      ToolTip="This grid lists the tests that ran, with the target, expected value, found value and result.">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Time"     Binding="{Binding Time}"     Width="140"/>
                     <DataGridTextColumn Header="Type"     Binding="{Binding Type}"     Width="120"/>

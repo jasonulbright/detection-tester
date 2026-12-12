@@ -334,7 +334,7 @@
                              FontSize="11"
                              BorderThickness="0"
                              Margin="4,0,4,4"
-                             ToolTip="The messages that the app writes while it works."/>
+                             ToolTip="This box stays empty. The session log is a file, and Options shows its path."/>
                 </DockPanel>
             </Border>
 
