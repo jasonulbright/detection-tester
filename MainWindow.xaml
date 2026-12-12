@@ -334,7 +334,7 @@
                              FontSize="11"
                              BorderThickness="0"
                              Margin="4,0,4,4"
-                             ToolTip="This box stays empty. The session log is a file, and Options shows its path."/>
+                             ToolTip="This box stays empty because the session log is a file whose path Options shows."/>
                 </DockPanel>
             </Border>
 

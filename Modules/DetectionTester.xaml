@@ -85,7 +85,7 @@
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="1" Grid.Column="0" Text="Value Name:"    VerticalAlignment="Center" Margin="0,2"/>
                     <TextBox   Grid.Row="1" Grid.Column="1" x:Name="rkvValueName" ToolTip="Enter the name of the registry value to read." Height="26" FontFamily="Cascadia Code, Consolas, Courier New" Margin="0,2"/>
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="2" Grid.Column="0" Text="Operator:"      VerticalAlignment="Center" Margin="0,2"/>
-                    <ComboBox  ItemContainerStyle="{DynamicResource ThemedComboBoxItemStyle}" Grid.Row="2" Grid.Column="1" x:Name="rkvOperator" ToolTip="Select how the registry value is compared with the expected value. The ordering operators accept a version number or a whole number."  SelectedIndex="0" Margin="0,2">
+                    <ComboBox  ItemContainerStyle="{DynamicResource ThemedComboBoxItemStyle}" Grid.Row="2" Grid.Column="1" x:Name="rkvOperator" ToolTip="Select how to compare the registry value; ordering operators need a version or a whole number."  SelectedIndex="0" Margin="0,2">
                         <ComboBoxItem Content="IsEquals"/>
                         <ComboBoxItem Content="GreaterEquals"/>
                         <ComboBoxItem Content="GreaterThan"/>
