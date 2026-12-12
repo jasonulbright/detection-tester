@@ -85,7 +85,7 @@
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="1" Grid.Column="0" Text="Value Name:"    VerticalAlignment="Center" Margin="0,2"/>
                     <TextBox   Grid.Row="1" Grid.Column="1" x:Name="rkvValueName" ToolTip="Enter the name of the registry value to read." Height="26" FontFamily="Cascadia Code, Consolas, Courier New" Margin="0,2"/>
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="2" Grid.Column="0" Text="Operator:"      VerticalAlignment="Center" Margin="0,2"/>
-                    <ComboBox  ItemContainerStyle="{DynamicResource ThemedComboBoxItemStyle}" Grid.Row="2" Grid.Column="1" x:Name="rkvOperator" ToolTip="Select how the registry value is compared with the expected value, by version number or whole number for the ordering operators."  SelectedIndex="0" Margin="0,2">
+                    <ComboBox  ItemContainerStyle="{DynamicResource ThemedComboBoxItemStyle}" Grid.Row="2" Grid.Column="1" x:Name="rkvOperator" ToolTip="Select how to compare the registry value; ordering operators need a version or a whole number."  SelectedIndex="0" Margin="0,2">
                         <ComboBoxItem Content="IsEquals"/>
                         <ComboBoxItem Content="GreaterEquals"/>
                         <ComboBoxItem Content="GreaterThan"/>
@@ -157,7 +157,7 @@
                     </Grid.RowDefinitions>
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="0" Grid.Column="0" Text="File Path:"     VerticalAlignment="Center" Margin="0,2"/>
                     <TextBox   Grid.Row="0" Grid.Column="1" x:Name="fileFilePath" Height="26" FontFamily="Cascadia Code, Consolas, Courier New" Margin="0,2"
-                               ToolTip="Enter the folder path. A variable such as %ProgramFiles% expands."/>
+                               ToolTip="Enter the folder path of the file, where a variable such as %ProgramFiles% expands."/>
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="1" Grid.Column="0" Text="File Name:"     VerticalAlignment="Center" Margin="0,2"/>
                     <TextBox   Grid.Row="1" Grid.Column="1" x:Name="fileFileName" ToolTip="Enter the file name, such as app.exe." Height="26" FontFamily="Cascadia Code, Consolas, Courier New" Margin="0,2"/>
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="2" Grid.Column="0" Text="Property Type:" VerticalAlignment="Center" Margin="0,2"/>
@@ -166,7 +166,7 @@
                         <ComboBoxItem Content="Version"/>
                     </ComboBox>
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="3" Grid.Column="0" Text="Operator:"      VerticalAlignment="Center" Margin="0,2"/>
-                    <ComboBox  ItemContainerStyle="{DynamicResource ThemedComboBoxItemStyle}" Grid.Row="3" Grid.Column="1" x:Name="fileOperator" ToolTip="Select how the file version is compared with the expected version, for the Version property type only." SelectedIndex="0" Margin="0,2">
+                    <ComboBox  ItemContainerStyle="{DynamicResource ThemedComboBoxItemStyle}" Grid.Row="3" Grid.Column="1" x:Name="fileOperator" ToolTip="Select how the file version is compared, for the Version property type." SelectedIndex="0" Margin="0,2">
                         <ComboBoxItem Content="GreaterEquals"/>
                         <ComboBoxItem Content="GreaterThan"/>
                         <ComboBoxItem Content="IsEquals"/>
@@ -175,7 +175,7 @@
                     </ComboBox>
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Row="4" Grid.Column="0" Text="Expected:"      VerticalAlignment="Center" Margin="0,2"/>
                     <TextBox   Grid.Row="4" Grid.Column="1" x:Name="fileExpected" Height="26" FontFamily="Cascadia Code, Consolas, Courier New" Margin="0,2"
-                               ToolTip="Enter the expected version. The tool uses it only for the Version property type."/>
+                               ToolTip="Enter the expected version, for the Version property type."/>
                 </Grid>
             </StackPanel>
 
@@ -214,12 +214,14 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Style="{DynamicResource FieldLabelStyle}" Grid.Column="0" Text="Connector:" VerticalAlignment="Center" Margin="0,4"/>
                     <TextBox   Grid.Column="1" x:Name="compoundConnector" Height="26" IsReadOnly="True" Margin="0,2"
-                               FontFamily="Cascadia Code, Consolas, Courier New"/>
+                               FontFamily="Cascadia Code, Consolas, Courier New"
+                               ToolTip="This box shows the connector that joins the child clauses of the compound clause."/>
                 </Grid>
                 <TextBlock Style="{DynamicResource FieldLabelStyle}" Text="Clauses:" Margin="0,8,0,4"/>
                 <ListBox x:Name="compoundClauses" Height="160" ItemContainerStyle="{DynamicResource ThemedListBoxItemStyle}"
                          FontFamily="Cascadia Code, Consolas, Courier New"
-                         FontSize="11"/>
+                         FontSize="11"
+                         ToolTip="This list shows the child clauses of the compound clause."/>
             </StackPanel>
         </Grid>
     </Border>
@@ -267,7 +269,8 @@
             </Border>
             <DataGrid x:Name="dgHistory"
                       Style="{DynamicResource HistoryGridStyle}"
-                      CellStyle="{DynamicResource GridCellStyle}">
+                      CellStyle="{DynamicResource GridCellStyle}"
+                      ToolTip="This grid lists the tests that ran, with the target, expected value, found value and result.">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Time"     Binding="{Binding Time}"     Width="140"/>
                     <DataGridTextColumn Header="Type"     Binding="{Binding Type}"     Width="120"/>
