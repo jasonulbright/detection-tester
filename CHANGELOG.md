@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026.12.12.0034] - 2026-12-12
+
+## 1 change: an updated shared library
+
+### Changed
+
+- Update the shared library copy. It can give the text of an error code.
+
 ## [2026.12.12.0033] - 2026-12-12
 
 ## 4 tooltips reworded in Detection Method Tester
