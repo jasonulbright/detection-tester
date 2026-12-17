@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Write the type entry **Compound (Import-Only)**, the title of the import dialog and the file type names of the dialogs in Title Case. Saved settings, history values, manifests and exports do not change.
+
 ## [2026.12.14.0035] - 2026-12-14
 
 ## The guide images show the current application

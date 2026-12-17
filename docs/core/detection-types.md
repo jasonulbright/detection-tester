@@ -19,7 +19,7 @@ None. See [Permissions](../reference/permissions.md) for the rights that a claus
 ### Choose the type
 
 1. Select the list **Detection Type**.
-2. Select **RegistryKeyValue**, **RegistryKey**, **File**, **Script** or **Compound (import-only)**.
+2. Select **RegistryKeyValue**, **RegistryKey**, **File**, **Script** or **Compound (Import-Only)**.
 
 ![The Detection Type list open](../images/type-list.png)
 

@@ -156,7 +156,7 @@ Describe 'Module XAML' -Skip:(-not $script:WindowGuard.Allowed) {
             $moduleRoot = [System.Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $x))
             , @($moduleRoot.FindName('cboType').Items | ForEach-Object { [string]$_.Content })
         }
-        ($r -join '|') | Should -Be 'RegistryKeyValue|RegistryKey|File|Script|Compound (import-only)'
+        ($r -join '|') | Should -Be 'RegistryKeyValue|RegistryKey|File|Script|Compound (Import-Only)'
     }
 
     It 'lists the operators that the shell sends to the module: <Combo>' -ForEach @(
@@ -357,7 +357,7 @@ Describe 'Handlers on the real controls' -Skip:(-not $script:WindowGuard.Allowed
             @{ Index = 1; Type = 'RegistryKey'; Panel = 'panelRegistryKey' }
             @{ Index = 2; Type = 'File'; Panel = 'panelFile' }
             @{ Index = 3; Type = 'Script'; Panel = 'panelScript' }
-            @{ Index = 4; Type = 'Compound (import-only)'; Panel = 'panelCompound' }
+            @{ Index = 4; Type = 'Compound (Import-Only)'; Panel = 'panelCompound' }
         ) {
             $visible = Invoke-WpfSta -Arguments @{ Index = $Index } -Script {
                 $c = $global:DTContext

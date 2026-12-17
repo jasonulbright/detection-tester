@@ -41,7 +41,7 @@ BeforeAll {
     function script:New-Context {
         $operators = 'IsEquals', 'GreaterEquals', 'GreaterThan', 'LessEquals', 'LessThan'
         $ctx = @{
-            cboType = New-Combo -Item 'RegistryKeyValue', 'RegistryKey', 'File', 'Script', 'Compound (import-only)'
+            cboType = New-Combo -Item 'RegistryKeyValue', 'RegistryKey', 'File', 'Script', 'Compound (Import-Only)'
             chkNegativeMode = [pscustomobject]@{ IsChecked = $false }
             btnTest = [pscustomobject]@{ IsEnabled = $true }
             txtResultBadge = [pscustomobject]@{ Text = '' }
@@ -144,6 +144,13 @@ Describe 'Preferences' {
         $p = Get-DTPrefs
         $p.DarkMode | Should -BeTrue
         $p.ActiveModule | Should -Be 'DetectionTester'
+    }
+
+    It 'reads a preference file saved before the Title Case change (D-103): the saved values are ids, not labels' {
+        Set-Content -LiteralPath $script:prefsPath -Value '{"DarkMode": false, "ActiveModule": "InstalledApps"}'
+        $p = Get-DTPrefs
+        $p.DarkMode | Should -BeFalse
+        $p.ActiveModule | Should -Be 'InstalledApps'
     }
 
     It 'adds the default for a value that the file does not have' {
@@ -263,7 +270,7 @@ Describe 'DTOnTypeChanged' {
         @{ Index = 1; Type = 'RegistryKey'; Panel = 'panelRegistryKey' }
         @{ Index = 2; Type = 'File'; Panel = 'panelFile' }
         @{ Index = 3; Type = 'Script'; Panel = 'panelScript' }
-        @{ Index = 4; Type = 'Compound (import-only)'; Panel = 'panelCompound' }
+        @{ Index = 4; Type = 'Compound (Import-Only)'; Panel = 'panelCompound' }
     ) {
         $script:DTContext.cboType.SelectedIndex = $Index
         & $script:DTOnTypeChanged
@@ -574,7 +581,7 @@ Describe 'DTImportManifest' {
         $global:Fx.Dialog.Answer = $false
         & $script:DTImportManifest
         $global:Fx.Dialog.Filter | Should -BeLike '*(*.json)|*.json*'
-        $global:Fx.Dialog.Title | Should -Be 'Import stage-manifest.json'
+        $global:Fx.Dialog.Title | Should -Be 'Import Stage Manifest'
     }
 
     It 'shows a fixed message and no exception text when the import fails' {

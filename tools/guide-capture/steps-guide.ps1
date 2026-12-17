@@ -102,12 +102,12 @@ Section 'history and import' {
     Show-View 'btnDetection'
     # The page needs several rows in the history before the Compound row.
     Set-Type 'RegistryKey'; Set-Field 'rkKeyPath' $key; Invoke-Test 'Pass'
-    Set-Type 'Compound (import-only)'
-    Invoke-El (Get-El $win 'btnImportManifest'); File-Dialog 'Import stage-manifest.json' $manifestOk
+    Set-Type 'Compound (Import-Only)'
+    Invoke-El (Get-El $win 'btnImportManifest'); File-Dialog 'Import Stage Manifest' $manifestOk
     Start-Sleep -Seconds 1; Shot $win 'import-compound'
     Invoke-Test 'Pass'; Shot $win 'import-compound-run'
     Shot $win 'history-filled'
-    Invoke-El (Get-El $win 'btnImportManifest'); File-Dialog 'Import stage-manifest.json' $manifestNone
+    Invoke-El (Get-El $win 'btnImportManifest'); File-Dialog 'Import Stage Manifest' $manifestNone
     Start-Sleep -Seconds 1; Shot $win 'import-failed'
     # Use Selected on the Compound row (the first row of the grid).
     $first = (Get-Rows (Get-El $win 'dgHistory'))[0]

@@ -810,6 +810,50 @@ Describe 'Titles are in Title Case (d)' {
         @(Get-XamlTitle -Text $script:objMainDoc.Text).Count | Should -BeGreaterThan 3
     }
 
+    It 'finds the combo box, list and tab entries that the Title Case check reads' {
+        $strXaml = '<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><ComboBoxItem Content="all files"/><ListBoxItem Content="About"/><TabItem Header="my tab"/><GroupBox Header="Options"/><MenuItem Header="open file"/></Grid>'
+        $arrTitle = @(Get-XamlTitle -Text $strXaml)
+        $arrTitle.Count | Should -Be 5
+        @($arrTitle | Where-Object { -not (Test-TitleCase $_) }).Count | Should -Be 3
+    }
+
+    It 'has Title Case for every file dialog title and every filter entry that start-detectiontester.ps1 sets' {
+        $objAst = Get-ScriptAst -Path $script:strShellPath
+        $arrAssign = @($objAst.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left -is [System.Management.Automation.Language.MemberExpressionAst] -and [string]$n.Left.Member.Value -in 'Title', 'Filter' }, $true))
+        $arrAssign.Count | Should -BeGreaterThan 3
+        $arrName = New-Object System.Collections.Generic.List[string]
+        foreach ($objAssign in $arrAssign) {
+            $strRight = $objAssign.Right.Extent.Text.Trim()
+            if ($strRight -notmatch "^'(.*)'$") { continue }
+            $strValue = $Matches[1]
+            if ([string]$objAssign.Left.Member.Value -eq 'Title') { [void]$arrName.Add($strValue); continue }
+            $arrPart = @($strValue -split '\|')
+            for ($intIndex = 0; $intIndex -lt $arrPart.Count; $intIndex += 2) { [void]$arrName.Add(($arrPart[$intIndex] -replace '\s*\(\*[^)]*\)\s*$', '')) }
+        }
+        $arrName.Count | Should -BeGreaterThan 4
+        @($arrName | Where-Object { -not (Test-TitleCase $_) }) | Should -BeNullOrEmpty
+    }
+
+    It 'has Title Case for the report title and for every column name of the history table and the exports' {
+        $strShell = Get-Content -LiteralPath $script:strShellPath -Raw
+        $strShell | Should -Match "foreach \(\`$col in @\(([^)]*)\)\)"
+        $arrColumn = @(([regex]::Match($strShell, "foreach \(\`$col in @\(([^)]*)\)\)").Groups[1].Value -split ',') | ForEach-Object { $_.Trim().Trim("'") })
+        $arrColumn.Count | Should -BeGreaterThan 5
+        @($arrColumn | Where-Object { -not (Test-TitleCase $_) }) | Should -BeNullOrEmpty
+        $strModule = Get-Content -LiteralPath $script:strModulePath -Raw
+        $objTitle = [regex]::Match($strModule, "\[string\]\`$ReportTitle = '([^']*)'")
+        $objTitle.Success | Should -BeTrue
+        Test-TitleCase $objTitle.Groups[1].Value | Should -BeTrue
+    }
+
+    It 'names the type entry of the dispatch table exactly as the combo box entry in Title Case' {
+        $strShell = Get-Content -LiteralPath $script:strShellPath -Raw
+        $strXaml = ($script:arrModuleDoc | ForEach-Object { $_.Text }) -join "`n"
+        $strXaml | Should -Match 'Content="Compound \(Import-Only\)"'
+        $strShell | Should -Match "'Compound \(Import-Only\)'\s+= "
+        $strShell | Should -Not -MatchExactly "Compound \(import-only\)"
+    }
+
     It 'uses the term SMS Provider and never the lower case form in the XAML text' {
         $arrText = foreach ($objDoc in $script:arrOwnXamlDoc) { Get-XamlUiText -Text $objDoc.Text }
         @($arrText | Where-Object { $_ -cmatch 'SMS provider' }) | Should -BeNullOrEmpty
