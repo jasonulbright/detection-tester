@@ -608,8 +608,8 @@ function Test-TitleCase {
     return $true
 }
 
-# The titles of a XAML document that must be in Title Case: button content, check box and radio button content, data grid
-# column headers, window titles, and the text of field labels (FieldLabelStyle, OptLabel, KeyLabelStyle). A binding (text that starts with a
+# The titles of a XAML document that must be in Title Case: button content, check box and radio button content, combo box and list
+# entries, menu item, tab, group box and expander headers, data grid column headers, window titles, and the text of field labels (FieldLabelStyle, OptLabel, KeyLabelStyle). A binding (text that starts with a
 # brace) and the words On and Off stay out.
 function Get-XamlTitle {
     param([string]$Text)
@@ -617,7 +617,8 @@ function Get-XamlTitle {
     foreach ($objElement in @($xml.SelectNodes('//*'))) {
         $strName = $objElement.LocalName
         $strValue = ''
-        if ($strName -in 'Button', 'CheckBox', 'RadioButton', 'ToggleButton') { $strValue = $objElement.GetAttribute('Content') }
+        if ($strName -in 'Button', 'CheckBox', 'RadioButton', 'ToggleButton', 'ComboBoxItem', 'ListBoxItem', 'ListViewItem') { $strValue = $objElement.GetAttribute('Content') }
+        elseif ($strName -in 'MenuItem', 'TabItem', 'GroupBox', 'Expander') { $strValue = $objElement.GetAttribute('Header') }
         elseif ($strName -in 'DataGridTextColumn', 'DataGridCheckBoxColumn', 'DataGridTemplateColumn') { $strValue = $objElement.GetAttribute('Header') }
         elseif ($strName -eq 'ToggleSwitch') { $strValue = $objElement.GetAttribute('Header') }
         elseif ($strName -eq 'MetroWindow' -or $strName -eq 'Window') { $strValue = $objElement.GetAttribute('Title') }

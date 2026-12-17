@@ -198,7 +198,7 @@ $script:DTOnTypeChanged = {
         'RegistryKey'              = $ctx.panelRegistryKey
         'File'                     = $ctx.panelFile
         'Script'                   = $ctx.panelScript
-        'Compound (import-only)'   = $ctx.panelCompound
+        'Compound (Import-Only)'   = $ctx.panelCompound
     }
     foreach ($k in $panels.Keys) {
         if ($null -ne $panels[$k]) {
@@ -252,7 +252,7 @@ $script:DTGatherClause = {
                 ScriptLanguage = 'PowerShell'
             }
         }
-        'Compound (import-only)' {
+        'Compound (Import-Only)' {
             if ($null -eq $ctx.CompoundClauseData -or $ctx.CompoundClauseData.Count -eq 0) {
                 return $null
             }
@@ -407,8 +407,8 @@ $script:DTRunTest = {
 $script:DTImportManifest = {
     $ctx = $script:DTContext
     $dlg = New-Object Microsoft.Win32.OpenFileDialog
-    $dlg.Filter = 'Stage manifest (*.json)|*.json|All files (*.*)|*.*'
-    $dlg.Title  = 'Import stage-manifest.json'
+    $dlg.Filter = 'Stage Manifest (*.json)|*.json|All Files (*.*)|*.*'
+    $dlg.Title  = 'Import Stage Manifest'
     if (-not $dlg.ShowDialog($window)) { return }
 
     try {
