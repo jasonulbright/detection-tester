@@ -2,9 +2,15 @@
 
 ## [Unreleased]
 
+## [2026.12.19.0036] - 2026-12-19
+
+## Import and file dialog names use Title Case
+
 ### Changed
 
-- Write the type entry **Compound (Import-Only)**, the title of the import dialog and the file type names of the dialogs in Title Case. Saved settings, history values, manifests and exports do not change.
+- Write the Compound (Import-Only) entry, the import dialog title and file type names in Title Case.
+- Update the guide images.
+- Update the shared library.
 
 ## [2026.12.14.0035] - 2026-12-14
 
