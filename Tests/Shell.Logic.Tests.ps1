@@ -17,6 +17,7 @@ BeforeAll {
     $script:DTValidateClause = [scriptblock]::Create((Get-ShellBlockText -Name 'DTValidateClause'))
     $script:DTPostTestResult = [scriptblock]::Create((Get-ShellBlockText -Name 'DTPostTestResult'))
     $script:DTRunTest = [scriptblock]::Create((Get-ShellBlockText -Name 'DTRunTest'))
+    $script:DTCancelRun = [scriptblock]::Create((Get-ShellBlockText -Name 'DTCancelRun'))
     $script:DTImportManifest = [scriptblock]::Create((Get-ShellBlockText -Name 'DTImportManifest'))
     $script:DTRepopulateFromHistory = [scriptblock]::Create((Get-ShellBlockText -Name 'DTRepopulateFromHistory'))
     $script:DTExportHistoryCsv = [scriptblock]::Create((Get-ShellBlockText -Name 'DTExportHistoryCsv'))
@@ -238,6 +239,19 @@ Describe 'Window state' {
         $s.Width | Should -Be 1234
         $s.Height | Should -Be 777
         $s.Maximized | Should -BeFalse
+    }
+
+    It 'writes the window state through a temp file and leaves none behind' {
+        Save-DTWindowState
+        Test-Path -LiteralPath $script:wsPath | Should -BeTrue
+        Test-Path -LiteralPath ($script:wsPath + '.tmp') | Should -BeFalse
+    }
+
+    It 'keeps the old file when the write fails' {
+        Set-Content -LiteralPath $script:wsPath -Value '{"Width":1111}'
+        Mock Move-Item { throw 'locked' }
+        Save-DTWindowState
+        (Get-Content -LiteralPath $script:wsPath -Raw | ConvertFrom-Json).Width | Should -Be 1111
     }
 
     It 'saves the restore bounds of a maximized window' {
@@ -567,6 +581,8 @@ Describe 'DTImportManifest' {
         Mock New-Object { & (Get-Command -Name New-Object -CommandType Cmdlet) @PesterBoundParameters }
         Mock New-Object { $global:Fx.Dialog } -ParameterFilter { $TypeName -eq 'Microsoft.Win32.OpenFileDialog' }
         $global:Fx.Manifest = $null
+        $global:Fx.Reviews = New-Object System.Collections.ArrayList
+        $script:DTReviewScripts = { param([string]$Title, [string]$Message, [string]$Text, [switch]$AskToRun) [void]$global:Fx.Reviews.Add(@{ Title = $Title; Message = $Message; Text = $Text; AskToRun = [bool]$AskToRun }); $true }
         Mock Import-DetectionManifest { if ($global:Fx.Manifest -is [string]) { throw $global:Fx.Manifest }; $global:Fx.Manifest }
     }
 
@@ -657,11 +673,47 @@ Describe 'DTImportManifest' {
         $c.compoundClauses.Items[0] | Should -Be "RKV:  LocalMachine\SOFTWARE\V [v] IsEquals '1'"
         $c.compoundClauses.Items[1] | Should -Be 'RK:   CurrentUser\Software\K'
         $c.compoundClauses.Items[2] | Should -Be "FILE: C:\P\p.exe (Existence GreaterEquals '')"
-        $c.compoundClauses.Items[3] | Should -Be ('SCRIPT: ' + ('x' * 60) + '...')
-        $c.compoundClauses.Items[4] | Should -Be 'SCRIPT: short...'
+        $c.compoundClauses.Items[3] | Should -Be ('SCRIPT (100 characters, imported): ' + ('x' * 60) + '...')
+        $c.compoundClauses.Items[4] | Should -Be 'SCRIPT (5 characters, imported): short...'
         $c.compoundClauses.Items[5] | Should -Be '?: WmiQuery'
         $c.CompoundClauseData.Count | Should -Be 6
         $c.txtResultBadge.Text | Should -Be ''
+    }
+
+    It 'shows the full text of every imported script in a review dialog and marks it as imported' {
+        $long = ('line of script ' * 40)
+        $global:Fx.Manifest = @{ Type = 'Compound'; Connector = 'And'; Clauses = @(@{ Type = 'RegistryKey'; Hive = 'LocalMachine'; RegistryKeyRelative = 'A' }, @{ Type = 'Script'; ScriptText = $long }, @{ Type = 'Script'; ScriptText = 'second' }) }
+        & $script:DTImportManifest
+        $global:Fx.Reviews.Count | Should -Be 1
+        $global:Fx.Reviews[0].AskToRun | Should -BeFalse
+        $global:Fx.Reviews[0].Text | Should -BeLike ('*' + $long + '*second*')
+        $global:Fx.Reviews[0].Text.Length | Should -BeGreaterThan 600
+        $script:DTContext.ImportedScriptHash.Count | Should -Be 2
+        $script:DTContext.ImportedScriptHash.ContainsKey((Get-DTScriptHash -Text $long)) | Should -BeTrue
+    }
+
+    It 'shows the full text and marks a script manifest as imported' {
+        $global:Fx.Manifest = @{ Type = 'Script'; ScriptText = 'Get-Item C:\Windows'; ScriptLanguage = 'PowerShell' }
+        & $script:DTImportManifest
+        $global:Fx.Reviews.Count | Should -Be 1
+        $global:Fx.Reviews[0].Text | Should -BeLike '*Get-Item C:\Windows'
+        $script:DTContext.ImportedScriptHash.ContainsKey((Get-DTScriptHash -Text 'Get-Item C:\Windows')) | Should -BeTrue
+    }
+
+    It 'shows no dialog and marks nothing for a manifest without script text' {
+        $global:Fx.Manifest = @{ Type = 'RegistryKey'; RegistryKeyRelative = 'K'; Hive = 'LocalMachine'; Is64Bit = $true }
+        & $script:DTImportManifest
+        $global:Fx.Reviews.Count | Should -Be 0
+        $script:DTContext.ImportedScriptHash.Count | Should -Be 0
+    }
+
+    It 'replaces the marks of an earlier import' {
+        $global:Fx.Manifest = @{ Type = 'Script'; ScriptText = 'first' }
+        & $script:DTImportManifest
+        $global:Fx.Manifest = @{ Type = 'Script'; ScriptText = 'second' }
+        & $script:DTImportManifest
+        $script:DTContext.ImportedScriptHash.Count | Should -Be 1
+        $script:DTContext.ImportedScriptHash.ContainsKey((Get-DTScriptHash -Text 'second')) | Should -BeTrue
     }
 
     It 'replaces the list when a second compound manifest is imported' {
@@ -677,6 +729,129 @@ Describe 'DTImportManifest' {
         $global:Fx.Manifest = @{ Type = 'RegistryKey'; RegistryKeyRelative = 'K'; Hive = 'LocalMachine'; Is64Bit = $true }
         & $script:DTImportManifest
         Should -Invoke Write-Log -Times 1 -Exactly -ParameterFilter { $Message -eq 'Imported manifest: type=RegistryKey from C:\m\stage-manifest.json' }
+    }
+}
+
+Describe 'DTRunTest with an imported script' {
+    BeforeEach {
+        $global:Fx.Calls.Clear()
+        Mock Write-Log {}
+        # The clause runs on the window thread here, so the test starts no runspace.
+        Mock Test-DTClauseNeedsBackground { $false }
+        Mock Test-CompoundDetection { [void]$global:Fx.Calls.Add(@{ Name = 'Test-CompoundDetection' }); @{ Type = 'Mocked'; Detected = $true; Details = 'mock details'; Target = 'mock'; ExpectedValue = 'e'; ActualValue = 'a' } }
+        $script:DTContext = New-Context
+        $script:HistoryItems = New-Object 'System.Collections.ObjectModel.ObservableCollection[psobject]'
+        $global:Fx.Reviews = New-Object System.Collections.ArrayList
+        $global:Fx.ReviewAnswer = $true
+        $script:DTReviewScripts = { param([string]$Title, [string]$Message, [string]$Text, [switch]$AskToRun) [void]$global:Fx.Reviews.Add(@{ Title = $Title; Message = $Message; Text = $Text; AskToRun = [bool]$AskToRun }); $global:Fx.ReviewAnswer }
+        $script:Long = ('Get-Item C:\Windows' + "`r`n") + ('# padding ' * 40)
+        $script:DTContext.cboType.SelectedIndex = 4
+        $script:DTContext.compoundConnector.Text = 'And'
+        $script:DTContext.CompoundClauseData = @(@{ Type = 'RegistryKey'; RegistryKeyRelative = 'A' }, @{ Type = 'Script'; ScriptText = $script:Long })
+        $script:DTContext.ImportedScriptHash = @{ (Get-DTScriptHash -Text $script:Long) = $true }
+    }
+
+    It 'asks once with the full text and runs the script after the user confirms' {
+        & $script:DTRunTest
+        $global:Fx.Reviews.Count | Should -Be 1
+        $global:Fx.Reviews[0].AskToRun | Should -BeTrue
+        $global:Fx.Reviews[0].Message | Should -BeLike 'Run script from imported manifest?*signed-in*'
+        $global:Fx.Reviews[0].Text | Should -BeLike ('*' + $script:Long)
+        $global:Fx.Calls.Count | Should -Be 1
+        $script:HistoryItems.Count | Should -Be 1
+    }
+
+    It 'does not ask again for the same text' {
+        & $script:DTRunTest
+        & $script:DTRunTest
+        $global:Fx.Reviews.Count | Should -Be 1
+        $global:Fx.Calls.Count | Should -Be 2
+    }
+
+    It 'runs nothing and says so when the user does not confirm' {
+        $global:Fx.ReviewAnswer = $false
+        & $script:DTRunTest
+        $global:Fx.Calls.Count | Should -Be 0
+        $script:HistoryItems.Count | Should -Be 0
+        $script:DTContext.txtResultBadge.Text | Should -Be 'Canceled'
+        $script:DTContext.txtResultDetails.Text | Should -Be 'The imported script did not run.'
+        $script:DTContext.ConfirmedScriptHash.Count | Should -Be 0
+    }
+
+    It 'asks again after a refusal' {
+        $global:Fx.ReviewAnswer = $false
+        & $script:DTRunTest
+        $global:Fx.ReviewAnswer = $true
+        & $script:DTRunTest
+        $global:Fx.Reviews.Count | Should -Be 2
+        $global:Fx.Calls.Count | Should -Be 1
+    }
+
+    It 'does not ask for a text that the user edited' {
+        $script:DTContext.CompoundClauseData = @(@{ Type = 'Script'; ScriptText = ($script:Long + ' # edited') })
+        & $script:DTRunTest
+        $global:Fx.Reviews.Count | Should -Be 0
+        $global:Fx.Calls.Count | Should -Be 1
+    }
+
+    It 'does not ask when nothing was imported' {
+        $script:DTContext.ImportedScriptHash = @{}
+        & $script:DTRunTest
+        $global:Fx.Reviews.Count | Should -Be 0
+    }
+
+    It 'asks for a script typed into the script panel when its text equals an imported text' {
+        $script:DTContext.cboType.SelectedIndex = 3
+        $script:DTContext.scriptText.Text = $script:Long
+        Mock Test-DTClauseNeedsBackground { $true }
+        $global:Fx.ReviewAnswer = $false
+        & $script:DTRunTest
+        $global:Fx.Reviews.Count | Should -Be 1
+        $script:DTContext.btnTest.IsEnabled | Should -BeTrue
+    }
+}
+
+Describe 'DTCancelRun' {
+    BeforeEach {
+        Mock Write-Log {}
+        $script:DTContext = New-Context
+        $script:DTContext.btnTest.IsEnabled = $false
+        $script:DTContext.btnCancelTest = [pscustomobject]@{ Visibility = 'Visible' }
+        $global:Fx.Stopped = 0; $global:Fx.Closed = 0; $global:Fx.TimerStopped = 0
+        $ps = [pscustomobject]@{}; Add-Member -InputObject $ps -MemberType ScriptMethod -Name BeginStop -Value { param($a, $b) $global:Fx.Stopped++; $null }
+        $rs = [pscustomobject]@{}; Add-Member -InputObject $rs -MemberType ScriptMethod -Name CloseAsync -Value { $global:Fx.Closed++ }
+        $timer = [pscustomobject]@{}; Add-Member -InputObject $timer -MemberType ScriptMethod -Name Stop -Value { $global:Fx.TimerStopped++ }
+        $script:DTActiveRun = @{ Ps = $ps; Rs = $rs; Timer = $timer; Done = $false }
+    }
+
+    It 'stops the run, closes the runspace and frees the buttons' {
+        & $script:DTCancelRun
+        $global:Fx.Stopped | Should -Be 1
+        $global:Fx.Closed | Should -Be 1
+        $global:Fx.TimerStopped | Should -Be 1
+        $script:DTContext.btnTest.IsEnabled | Should -BeTrue
+        $script:DTContext.btnCancelTest.Visibility | Should -Be 'Collapsed'
+        $script:DTContext.txtResultBadge.Text | Should -Be 'Canceled'
+        $script:DTActiveRun | Should -BeNullOrEmpty
+    }
+
+    It 'does nothing when no run is active' {
+        $script:DTActiveRun = $null
+        { & $script:DTCancelRun } | Should -Not -Throw
+        $global:Fx.Stopped | Should -Be 0
+    }
+
+    It 'does nothing for a run that is finished' {
+        $script:DTActiveRun.Done = $true
+        & $script:DTCancelRun
+        $global:Fx.Stopped | Should -Be 0
+    }
+
+    It 'still frees the buttons when the stop call throws' {
+        Add-Member -InputObject $script:DTActiveRun.Ps -MemberType ScriptMethod -Name BeginStop -Value { param($a, $b) throw 'stop failed' } -Force
+        & $script:DTCancelRun
+        $script:DTContext.btnTest.IsEnabled | Should -BeTrue
+        $global:Fx.Closed | Should -Be 1
     }
 }
 
@@ -1019,7 +1194,10 @@ Describe 'OnClosing' {
         $script:wsPath = Join-Path $TestDrive 'closing-ws.json'
         $script:prefsPath = Join-Path $TestDrive 'closing-prefs.json'
         $script:window = [pscustomobject]@{ WindowState = [System.Windows.WindowState]::Normal; Left = 1; Top = 2; ActualWidth = 3; ActualHeight = 4; RestoreBounds = $null }
+        $global:Fx.Canceled = $false
+        $script:DTCancelRun = { $global:Fx.Canceled = $true }
         & $script:OnClosing
+        $global:Fx.Canceled | Should -BeTrue
         Test-Path -LiteralPath $script:wsPath | Should -BeTrue
         (Get-Content -LiteralPath $script:prefsPath -Raw | ConvertFrom-Json).DarkMode | Should -BeFalse
         Should -Invoke Write-Log -Times 1 -Exactly -ParameterFilter { $Message -eq 'Detection Tester WPF shell closed.' }

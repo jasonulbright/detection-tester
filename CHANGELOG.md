@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Show the full text of an imported script in a review dialog.
+- Ask for confirmation before the first run of an imported script.
+- Run compound rules with scripts or network paths in the background.
+- Add a Cancel button for tests that run in the background.
+
+### Fixed
+
+- Stop a timed-out script without waiting for it to finish.
+- Refuse stage manifests larger than 5 MB.
+- Write the window state file through a temp file.
+
 ## [2026.12.19.0036] - 2026-12-19
 
 ## Import and file dialog names use Title Case
