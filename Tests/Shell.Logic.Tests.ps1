@@ -707,12 +707,13 @@ Describe 'DTImportManifest' {
         $script:DTContext.ImportedScriptHash.Count | Should -Be 0
     }
 
-    It 'replaces the marks of an earlier import' {
+    It 'keeps the marks of an earlier import, so old text in the text box still asks' {
         $global:Fx.Manifest = @{ Type = 'Script'; ScriptText = 'first' }
         & $script:DTImportManifest
         $global:Fx.Manifest = @{ Type = 'Script'; ScriptText = 'second' }
         & $script:DTImportManifest
-        $script:DTContext.ImportedScriptHash.Count | Should -Be 1
+        $script:DTContext.ImportedScriptHash.Count | Should -Be 2
+        $script:DTContext.ImportedScriptHash.ContainsKey((Get-DTScriptHash -Text 'first')) | Should -BeTrue
         $script:DTContext.ImportedScriptHash.ContainsKey((Get-DTScriptHash -Text 'second')) | Should -BeTrue
     }
 

@@ -151,8 +151,12 @@ function Save-DTWindowState {
         }
         # A temp file and a move: a crash during the write leaves the old file, not a cut one.
         $tmpPath = $wsPath + '.tmp'
-        $state | ConvertTo-Json | Set-Content -LiteralPath $tmpPath -Encoding UTF8
-        Move-Item -LiteralPath $tmpPath -Destination $wsPath -Force
+        try {
+            $state | ConvertTo-Json | Set-Content -LiteralPath $tmpPath -Encoding UTF8
+            Move-Item -LiteralPath $tmpPath -Destination $wsPath -Force
+        } finally {
+            if (Test-Path -LiteralPath $tmpPath) { Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue }
+        }
     } catch { Write-Log "Save-DTWindowState: $($_.Exception.Message)" -Quiet }
 }
 
@@ -636,7 +640,8 @@ $script:DTImportManifest = {
     # Script text from a manifest is marked as imported. The user reads the full text now, and confirms it again
     # before the first run. The mark is the hash of the text, so an edit of the text clears it.
     $importedText = @(Get-DTScriptText -Clause $det)
-    $ctx.ImportedScriptHash = @{}
+    # The marks only grow during a session: text of an earlier import can still sit in the text box or in the compound list.
+    if (-not $ctx.ImportedScriptHash) { $ctx.ImportedScriptHash = @{} }
     foreach ($t in @($importedText)) { $ctx.ImportedScriptHash[(Get-DTScriptHash -Text $t)] = $true }
     if (@($importedText).Count -gt 0) {
         Write-Log ("Imported manifest carries {0} script text(s)." -f @($importedText).Count) -Quiet

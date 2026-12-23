@@ -941,14 +941,15 @@ function Get-DTScriptText {
 function Get-DTScriptHash {
     <#
     .SYNOPSIS
-        Returns the SHA-256 of a script text as upper case hex. The text is read as UTF-8.
+        Returns the SHA-256 of a script text as upper case hex. The text is read as UTF-8. A line end counts as one
+        line feed, so a text box that returns CRLF for an imported LF text gives the same hash.
     #>
     [OutputType([string])]
     param([Parameter(Mandatory)][AllowEmptyString()][string]$Text)
 
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
-        $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Text))
+        $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Text.Replace("`r`n", "`n")))
     } finally {
         $sha.Dispose()
     }
