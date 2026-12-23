@@ -90,6 +90,20 @@ Describe 'Export-DetectionResultsCsv' {
         @(Import-Csv -LiteralPath $out -Encoding UTF8).Count | Should -Be 1
     }
 
+    It 'writes the file as UTF-8 with a byte order mark' {
+        $out = Join-Path $TestDrive 'bom.csv'
+        Export-DetectionResultsCsv -DataTable (New-Table @('t', 'File', 'Positive', 'a', 'b', 'c', 'Pass')) -OutputPath $out
+        $bytes = [System.IO.File]::ReadAllBytes($out)
+        ($bytes[0..2] -join ',') | Should -Be '239,187,191'
+    }
+
+    It 'leaves no temp file next to the output file' {
+        $dir = Join-Path $TestDrive 'tempcheck'
+        $out = Join-Path $dir 'out.csv'
+        Export-DetectionResultsCsv -DataTable (New-Table @('t', 'File', 'Positive', 'a', 'b', 'c', 'Pass')) -OutputPath $out
+        @(Get-ChildItem -LiteralPath $dir).Name | Should -Be @('out.csv')
+    }
+
     It 'writes to a path with brackets' {
         $out = Join-Path $TestDrive 'a[1]\out[1].csv'
         Export-DetectionResultsCsv -DataTable (New-Table @('t', 'File', 'Positive', 'a', 'b', 'c', 'Pass')) -OutputPath $out
@@ -145,6 +159,7 @@ Describe 'Export-DetectionResultsCsv' {
         @{ Cell = '=' }
         @{ Cell = "`t=1+1" }
         @{ Cell = "`r=1+1" }
+        @{ Cell = ' =1+1' }
     ) {
         $out = Join-Path $TestDrive 'formula.csv'
         Export-DetectionResultsCsv -DataTable (New-Table @('t', 'Script', 'Positive', $Cell, $Cell, $Cell, 'Pass')) -OutputPath $out
@@ -164,7 +179,6 @@ Describe 'Export-DetectionResultsCsv' {
         @{ Cell = '1.2.3' }
         @{ Cell = 'x@y.com' }
         @{ Cell = '' }
-        @{ Cell = ' =1' }
     ) {
         $out = Join-Path $TestDrive 'safe.csv'
         Export-DetectionResultsCsv -DataTable (New-Table @('t', 'Script', 'Positive', $Cell, $Cell, $Cell, 'Pass')) -OutputPath $out
