@@ -23,6 +23,14 @@
         # Manifest import
         'Import-DetectionManifest'
 
+        # Imported script text
+        'Get-DTScriptText'
+        'Get-DTScriptHash'
+        'Get-DTUnconfirmedImportedScript'
+        'Format-DTScriptReviewText'
+        'Get-DTScriptConfirmMessage'
+        'Test-DTClauseNeedsBackground'
+
         # Export
         'Export-DetectionResultsCsv'
         'Export-DetectionResultsHtml'

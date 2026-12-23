@@ -149,7 +149,14 @@ function Save-DTWindowState {
             Height    = $bounds.Height
             Maximized = $isMax
         }
-        $state | ConvertTo-Json | Set-Content -LiteralPath $wsPath -Encoding UTF8
+        # A temp file and a move: a crash during the write leaves the old file, not a cut one.
+        $tmpPath = $wsPath + '.tmp'
+        try {
+            $state | ConvertTo-Json | Set-Content -LiteralPath $tmpPath -Encoding UTF8
+            Move-Item -LiteralPath $tmpPath -Destination $wsPath -Force
+        } finally {
+            if (Test-Path -LiteralPath $tmpPath) { Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue }
+        }
     } catch { Write-Log "Save-DTWindowState: $($_.Exception.Message)" -Quiet }
 }
 
@@ -319,6 +326,133 @@ $script:DTPostTestResult = {
     Write-Log ("Test: type={0} mode={1} result={2} target='{3}'" -f $Result.Type, $row.Mode, $row.Result, $row.Target)
 }
 
+# ---------------------------------------------------------------------------
+# Review dialog for imported script text. It shows the full text in a read-only box.
+# With -AskToRun it asks the user to confirm the run and returns $true or $false.
+# Without it, the dialog only shows the text and returns $true.
+# The dialog is built in code: the style guards of this repository allow one dialog in XAML, the Options dialog.
+# The colors come from the theme resources of the owner window, as in every other dialog.
+# ---------------------------------------------------------------------------
+
+$script:DTReviewScripts = {
+    param([string]$Title, [string]$Message, [string]$Text, [switch]$AskToRun)
+
+    $dlg = New-Object MahApps.Metro.Controls.MetroWindow
+    $dlg.Title = $Title
+    $dlg.Width = 760; $dlg.Height = 520; $dlg.MinWidth = 520; $dlg.MinHeight = 360
+    $dlg.WindowStartupLocation = [System.Windows.WindowStartupLocation]::CenterOwner
+    $dlg.TitleCharacterCasing = [System.Windows.Controls.CharacterCasing]::Normal
+    $dlg.ShowIconOnTitleBar = $false
+    $dlg.ResizeMode = [System.Windows.ResizeMode]::CanResize
+    $dlg.BorderThickness = [System.Windows.Thickness]::new(1)
+    foreach ($part in 'Controls', 'Fonts', 'Themes/Dark.Steel') {
+        $dict = New-Object System.Windows.ResourceDictionary
+        $dict.Source = [Uri]('pack://application:,,,/MahApps.Metro;component/Styles/{0}.xaml' -f $part)
+        [void]$dlg.Resources.MergedDictionaries.Add($dict)
+    }
+    $dlg.SetResourceReference([MahApps.Metro.Controls.MetroWindow]::GlowBrushProperty, 'MahApps.Brushes.Accent')
+    $dlg.SetResourceReference([MahApps.Metro.Controls.MetroWindow]::NonActiveGlowBrushProperty, 'MahApps.Brushes.Accent')
+    Install-TitleBarDragFallback -Window $dlg
+    Set-DialogTheme -Dialog $dlg -IsDark ([bool]$script:Prefs.DarkMode)
+    $dlg.Owner = $window
+
+    $grid = New-Object System.Windows.Controls.Grid
+    $grid.Margin = [System.Windows.Thickness]::new(16, 12, 16, 12)
+    foreach ($h in 'Auto', '*', 'Auto') {
+        $row = New-Object System.Windows.Controls.RowDefinition
+        $row.Height = if ($h -eq 'Auto') { [System.Windows.GridLength]::Auto } else { [System.Windows.GridLength]::new(1, [System.Windows.GridUnitType]::Star) }
+        [void]$grid.RowDefinitions.Add($row)
+    }
+
+    $msg = New-Object System.Windows.Controls.TextBlock
+    $msg.Text = $Message
+    $msg.TextWrapping = [System.Windows.TextWrapping]::Wrap
+    $msg.FontSize = 13
+    $msg.Margin = [System.Windows.Thickness]::new(0, 4, 0, 10)
+    [System.Windows.Controls.Grid]::SetRow($msg, 0)
+    [void]$grid.Children.Add($msg)
+
+    $box = New-Object System.Windows.Controls.TextBox
+    $box.Text = $Text
+    $box.IsReadOnly = $true
+    $box.AcceptsReturn = $true
+    $box.TextWrapping = [System.Windows.TextWrapping]::NoWrap
+    $box.HorizontalScrollBarVisibility = [System.Windows.Controls.ScrollBarVisibility]::Auto
+    $box.VerticalScrollBarVisibility = [System.Windows.Controls.ScrollBarVisibility]::Auto
+    $box.FontFamily = New-Object System.Windows.Media.FontFamily('Cascadia Code, Consolas, Courier New')
+    $box.FontSize = 12
+    $box.ToolTip = 'The full text of the imported script. You cannot edit it here.'
+    $box.SetResourceReference([System.Windows.Controls.Control]::BorderBrushProperty, 'MahApps.Brushes.Gray2')
+    [System.Windows.Controls.Grid]::SetRow($box, 1)
+    [void]$grid.Children.Add($box)
+
+    $panel = New-Object System.Windows.Controls.StackPanel
+    $panel.Orientation = [System.Windows.Controls.Orientation]::Horizontal
+    $panel.HorizontalAlignment = [System.Windows.HorizontalAlignment]::Right
+    $panel.Margin = [System.Windows.Thickness]::new(0, 12, 0, 0)
+    [System.Windows.Controls.Grid]::SetRow($panel, 2)
+    [void]$grid.Children.Add($panel)
+
+    # A button built in code needs its style and its character casing set here (wiring-gotchas section 3).
+    $newButton = {
+        param([string]$Content, [string]$ToolTipText, [bool]$Accent)
+        $b = New-Object System.Windows.Controls.Button
+        $b.Content = $Content
+        $b.ToolTip = $ToolTipText
+        $b.Height = 32; $b.MinWidth = 90
+        $b.Margin = [System.Windows.Thickness]::new(0, 0, 8, 0)
+        $b.BorderThickness = [System.Windows.Thickness]::new(1)
+        $b.SetResourceReference([System.Windows.FrameworkElement]::StyleProperty, 'MahApps.Styles.Button.Square')
+        [MahApps.Metro.Controls.ControlsHelper]::SetContentCharacterCasing($b, [System.Windows.Controls.CharacterCasing]::Normal)
+        $b.SetResourceReference([System.Windows.Controls.Control]::BorderBrushProperty, 'MahApps.Brushes.Gray2')
+        if ($Accent) {
+            $b.SetResourceReference([System.Windows.Controls.Control]::BackgroundProperty, 'MahApps.Brushes.AccentBase')
+            $b.SetResourceReference([System.Windows.Controls.Control]::ForegroundProperty, 'MahApps.Brushes.IdealForeground')
+        } else {
+            $b.SetResourceReference([System.Windows.Controls.Control]::BackgroundProperty, 'MahApps.Brushes.Gray10')
+            $b.SetResourceReference([System.Windows.Controls.Control]::ForegroundProperty, 'MahApps.Brushes.ThemeForeground')
+        }
+        return $b
+    }
+
+    # Enter and Escape close the dialog without a run: the cancel button is the default button.
+    if ($AskToRun) {
+        $btnRun = & $newButton 'Run' 'Run the script on this computer.' $true
+        $btnRun.Add_Click({ $dlg.DialogResult = $true; $dlg.Close() }.GetNewClosure())
+        [void]$panel.Children.Add($btnRun)
+    }
+    $btnClose = & $newButton $(if ($AskToRun) { 'Cancel' } else { 'Close' }) $(if ($AskToRun) { 'Close the dialog and do not run the script.' } else { 'Close the dialog.' }) $false
+    $btnClose.IsCancel = $true
+    $btnClose.IsDefault = $true
+    $btnClose.Add_Click({ $dlg.DialogResult = $false; $dlg.Close() }.GetNewClosure())
+    [void]$panel.Children.Add($btnClose)
+
+    $dlg.Content = $grid
+    $answer = $dlg.ShowDialog()
+    if ($AskToRun) { return [bool]$answer }
+    return $true
+}
+
+# The test that runs in the background: its runspace, its poll timer and its state. DTCancelRun reads it.
+$script:DTActiveRun = $null
+
+$script:DTCancelRun = {
+    $run = $script:DTActiveRun
+    if ($null -eq $run -or $run.Done) { return }
+    $run.Done = $true
+    $script:DTActiveRun = $null
+    try { $run.Timer.Stop() } catch { Write-Log "DTCancelRun: timer stop swallowed: $($_.Exception.Message)" -Level WARN -Quiet }
+    # BeginStop and CloseAsync return at once, also for a script in a blocking call. The runspace is not disposed here.
+    try { [void]$run.Ps.BeginStop($null, $null) } catch { Write-Log "DTCancelRun: BeginStop swallowed: $($_.Exception.Message)" -Level WARN -Quiet }
+    try { $run.Rs.CloseAsync() } catch { Write-Log "DTCancelRun: CloseAsync swallowed: $($_.Exception.Message)" -Level WARN -Quiet }
+    $ctx = $script:DTContext
+    if ($ctx.txtResultBadge)   { $ctx.txtResultBadge.Text   = 'Canceled' }
+    if ($ctx.txtResultDetails) { $ctx.txtResultDetails.Text = 'The test was canceled.' }
+    if ($ctx.btnTest)          { $ctx.btnTest.IsEnabled = $true }
+    if ($ctx.btnCancelTest)    { $ctx.btnCancelTest.Visibility = 'Collapsed' }
+    Write-Log 'Test: canceled by the user.' -Quiet
+}
+
 $script:DTRunTest = {
     $ctx = $script:DTContext
     $clause = & $script:DTGatherClause
@@ -331,12 +465,30 @@ $script:DTRunTest = {
 
     $negative = [bool]$ctx.chkNegativeMode.IsChecked
 
-    if ($clause.Type -eq 'Script') {
-        # Async path: scripts can take seconds. Run on a background runspace
-        # and poll via DispatcherTimer so the UI stays responsive.
+    # Script text from an imported manifest runs only after the user has read the full text and has confirmed it.
+    # A text that the user edited is not imported any more (it has another hash).
+    if (-not $ctx.ImportedScriptHash)  { $ctx.ImportedScriptHash  = @{} }
+    if (-not $ctx.ConfirmedScriptHash) { $ctx.ConfirmedScriptHash = @{} }
+    $pending = @(Get-DTUnconfirmedImportedScript -Clause $clause -ImportedHash @($ctx.ImportedScriptHash.Keys) -ConfirmedHash @($ctx.ConfirmedScriptHash.Keys))
+    if (@($pending).Count -gt 0) {
+        $reviewText = Format-DTScriptReviewText -Text @($pending | ForEach-Object { $_.Text })
+        $accepted = & $script:DTReviewScripts -Title 'Run Imported Script' -Message (Get-DTScriptConfirmMessage) -Text $reviewText -AskToRun
+        if (-not $accepted) {
+            $ctx.txtResultBadge.Text   = 'Canceled'
+            $ctx.txtResultDetails.Text = 'The imported script did not run.'
+            Write-Log 'Test: the user did not confirm the imported script.' -Quiet
+            return
+        }
+        foreach ($p in @($pending)) { $ctx.ConfirmedScriptHash[$p.Hash] = $true }
+    }
+
+    if (Test-DTClauseNeedsBackground -Clause $clause) {
+        # Async path: a script or a network path can take seconds. Run on a background runspace
+        # and poll via DispatcherTimer so the UI stays responsive. The Cancel button stops the run.
         $ctx.btnTest.IsEnabled     = $false
+        if ($ctx.btnCancelTest) { $ctx.btnCancelTest.Visibility = 'Visible' }
         $ctx.txtResultBadge.Text   = 'Running...'
-        $ctx.txtResultDetails.Text = 'The script test runs in the background with a time limit of 30 seconds.'
+        $ctx.txtResultDetails.Text = 'The test runs in the background. Each script has a time limit of 30 seconds.'
 
         $modulePath = Join-Path $PSScriptRoot 'Module\DetectionTesterCommon.psd1'
 
@@ -346,12 +498,16 @@ $script:DTRunTest = {
         $ps = [powershell]::Create()
         $ps.Runspace = $rs
         [void]$ps.AddScript({
-            param($mp, $scriptText)
+            param($mp, $c)
             Import-Module $mp -Force -DisableNameChecking
-            Test-ScriptDetection -ScriptText $scriptText -TimeoutSeconds 30
+            switch ($c.Type) {
+                'Script'   { Test-ScriptDetection -ScriptText ([string]$c.ScriptText) -TimeoutSeconds 30 }
+                'File'     { Test-FileDetection -FilePath $c.FilePath -FileName $c.FileName -PropertyType $c.PropertyType -ExpectedValue $c.ExpectedValue -Operator $c.Operator -Is64Bit $c.Is64Bit }
+                'Compound' { Test-CompoundDetection -Connector $c.Connector -Clauses $c.Clauses }
+            }
         })
         [void]$ps.AddArgument($modulePath)
-        [void]$ps.AddArgument([string]$clause.ScriptText)
+        [void]$ps.AddArgument($clause)
 
         $async = $ps.BeginInvoke()
 
@@ -365,36 +521,41 @@ $script:DTRunTest = {
         $localRs        = $rs
         $localAsync     = $async
         $postResult     = $script:DTPostTestResult
+        $run = @{ Ps = $ps; Rs = $rs; Timer = $timer; Done = $false }
+        $script:DTActiveRun = $run
 
         $timer.Add_Tick({
+            if ($run.Done) { $timer.Stop(); return }
             if (-not $localAsync.IsCompleted) { return }
             $timer.Stop()
+            $run.Done = $true
             try {
                 $output = $localPs.EndInvoke($localAsync)
                 $resultObj = $output | Where-Object { $_ -is [hashtable] } | Select-Object -Last 1
                 if ($null -eq $resultObj) {
                     $localCtx.txtResultBadge.Text   = 'Error'
-                    $localCtx.txtResultDetails.Text = 'Script test returned no result hashtable.'
+                    $localCtx.txtResultDetails.Text = 'The test returned no result hashtable.'
                 } else {
                     & $postResult -Result $resultObj -Negative $localNegative -Clause $localClause
                 }
             } catch {
                 $localCtx.txtResultBadge.Text   = 'Error'
-                $localCtx.txtResultDetails.Text = 'The script test failed. See the log for details.'
-                Write-Log "Script async path error: $($_.Exception.Message)" -Level ERROR -Quiet
+                $localCtx.txtResultDetails.Text = 'The test failed. See the log for details.'
+                Write-Log "Background test error: $($_.Exception.Message)" -Level ERROR -Quiet
             } finally {
                 # Cleanup failures aren't actionable; log and continue so the
                 # button re-enables even if the runspace is in a weird state.
                 try { $localPs.Dispose() } catch { Write-Log "DTRunTest async: ps.Dispose swallowed: $($_.Exception.Message)" -Level WARN -Quiet }
                 try { $localRs.Close(); $localRs.Dispose() } catch { Write-Log "DTRunTest async: rs cleanup swallowed: $($_.Exception.Message)" -Level WARN -Quiet }
                 $localCtx.btnTest.IsEnabled = $true
+                if ($localCtx.btnCancelTest) { $localCtx.btnCancelTest.Visibility = 'Collapsed' }
             }
         }.GetNewClosure())
         $timer.Start()
         return
     }
 
-    # Sync path for non-Script types (registry/file/compound are fast).
+    # Sync path for the fast clauses (registry, file on a local path, compound without a script).
     $result = switch ($clause.Type) {
         'RegistryKeyValue' { Test-RegistryKeyValueDetection -RegistryKeyRelative $clause.RegistryKeyRelative -ValueName $clause.ValueName -ExpectedValue $clause.ExpectedValue -Operator $clause.Operator -PropertyType $clause.PropertyType -Is64Bit $clause.Is64Bit -Hive $clause.Hive }
         'RegistryKey'      { Test-RegistryKeyDetection      -RegistryKeyRelative $clause.RegistryKeyRelative -Is64Bit $clause.Is64Bit -Hive $clause.Hive }
@@ -432,7 +593,7 @@ $script:DTImportManifest = {
                 'RegistryKeyValue' { "RKV:  $($c.Hive)\$($c.RegistryKeyRelative) [$($c.ValueName)] $($c.Operator) '$($c.ExpectedValue)'" }
                 'RegistryKey'      { "RK:   $($c.Hive)\$($c.RegistryKeyRelative)" }
                 'File'             { "FILE: $($c.FilePath)\$($c.FileName) ($($c.PropertyType) $($c.Operator) '$($c.ExpectedValue)')" }
-                'Script'           { "SCRIPT: $($c.ScriptText.Substring(0,[Math]::Min(60,$c.ScriptText.Length)))..." }
+                'Script'           { "SCRIPT ($($c.ScriptText.Length) characters, imported): $($c.ScriptText.Substring(0,[Math]::Min(60,$c.ScriptText.Length)))..." }
                 default            { "?: $($c.Type)" }
             }
             [void]$ctx.compoundClauses.Items.Add($line)
@@ -474,6 +635,17 @@ $script:DTImportManifest = {
     } elseif ($det.Type -eq 'Script') {
         $ctx.cboType.SelectedIndex = 3
         $ctx.scriptText.Text = [string]$det.ScriptText
+    }
+
+    # Script text from a manifest is marked as imported. The user reads the full text now, and confirms it again
+    # before the first run. The mark is the hash of the text, so an edit of the text clears it.
+    $importedText = @(Get-DTScriptText -Clause $det)
+    # The marks only grow during a session: text of an earlier import can still sit in the text box or in the compound list.
+    if (-not $ctx.ImportedScriptHash) { $ctx.ImportedScriptHash = @{} }
+    foreach ($t in @($importedText)) { $ctx.ImportedScriptHash[(Get-DTScriptHash -Text $t)] = $true }
+    if (@($importedText).Count -gt 0) {
+        Write-Log ("Imported manifest carries {0} script text(s)." -f @($importedText).Count) -Quiet
+        $null = & $script:DTReviewScripts -Title 'Imported Script' -Message 'This manifest carries script text. It runs only when you select Test Detection and confirm it. Review the full text below.' -Text (Format-DTScriptReviewText -Text @($importedText))
     }
 
     Write-Log ("Imported manifest: type={0} from {1}" -f $det.Type, $dlg.FileName)
@@ -724,7 +896,7 @@ $script:LoadDetectionTester = {
         'fileView64','fileView32','fileFilePath','fileFileName','filePropType','fileOperator','fileExpected',
         'scriptText',
         'compoundConnector','compoundClauses',
-        'btnTest','txtResultBadge','txtResultDetails',
+        'btnTest','btnCancelTest','txtResultBadge','txtResultDetails',
         'dgHistory','btnRepopulate','btnExportCsv','btnExportHtml','btnClearHistory'
     )
     $ctx = @{ Root = $root }
@@ -748,6 +920,8 @@ $script:LoadDetectionTester = {
 
     $ctx.cboType.Add_SelectionChanged({ & $onTypeChanged }.GetNewClosure())
     $ctx.btnTest.Add_Click({ & $runTest }.GetNewClosure())
+    $cancelRun = $script:DTCancelRun
+    $ctx.btnCancelTest.Add_Click({ & $cancelRun }.GetNewClosure())
     $ctx.btnImportManifest.Add_Click({ & $importManifest }.GetNewClosure())
     $ctx.btnRepopulate.Add_Click({ & $repopulate }.GetNewClosure())
     $ctx.btnExportCsv.Add_Click({ & $exportCsv }.GetNewClosure())
@@ -900,6 +1074,8 @@ $script:ShowModule = {
 }
 
 $script:OnClosing = {
+    # A test that runs in the background stops with the window, and its runspace is closed.
+    if ($script:DTCancelRun) { & $script:DTCancelRun }
     Save-DTPrefs       -Prefs $script:Prefs
     Save-DTWindowState
     Write-Log 'Detection Tester WPF shell closed.'

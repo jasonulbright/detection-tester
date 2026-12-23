@@ -537,6 +537,7 @@ function Test-ScriptDetection {
 
     $rs = $null
     $ps = $null
+    $abandoned = $false
     try {
         $rs = [runspacefactory]::CreateRunspace()
         $rs.ApartmentState = 'STA'
@@ -554,7 +555,15 @@ function Test-ScriptDetection {
         }
 
         if (-not $async.IsCompleted) {
-            try { $ps.Stop() } catch { Write-Log "Test-ScriptDetection: Stop() on timeout swallowed: $($_.Exception.Message)" -Level WARN -Quiet }
+            # Stop() waits for the script. A script in a blocking .NET call never lets it return. BeginStop() with a short wait
+            # returns in every case. A script that does not stop is left behind and its runspace is not disposed here.
+            try {
+                $stopAsync = $ps.BeginStop($null, $null)
+                if (-not $stopAsync.AsyncWaitHandle.WaitOne(2000)) {
+                    $abandoned = $true
+                    Write-Log 'Test-ScriptDetection: the script did not stop within 2 seconds and was left behind.' -Level WARN -Quiet
+                }
+            } catch { Write-Log "Test-ScriptDetection: BeginStop on timeout swallowed: $($_.Exception.Message)" -Level WARN -Quiet }
             $result.TimedOut = $true
             $result.Details = "Script timed out after ${limitSeconds}s (no output captured); treated as NOT DETECTED."
             Write-Log "Script: $($result.Details)" -Level WARN -Quiet
@@ -586,8 +595,10 @@ function Test-ScriptDetection {
         Write-Log "Script error: $_" -Level ERROR -Quiet
     } finally {
         # Dispose failures can't be acted on; log and continue so cleanup races don't leak.
-        if ($ps) { try { $ps.Dispose() } catch { Write-Log "Test-ScriptDetection: ps.Dispose swallowed" -Level WARN -Quiet } }
-        if ($rs) { try { $rs.Close(); $rs.Dispose() } catch { Write-Log "Test-ScriptDetection: rs cleanup swallowed" -Level WARN -Quiet } }
+        if (-not $abandoned) {
+            if ($ps) { try { $ps.Dispose() } catch { Write-Log "Test-ScriptDetection: ps.Dispose swallowed" -Level WARN -Quiet } }
+            if ($rs) { try { $rs.Close(); $rs.Dispose() } catch { Write-Log "Test-ScriptDetection: rs cleanup swallowed" -Level WARN -Quiet } }
+        }
     }
 
     return $result
@@ -798,6 +809,17 @@ function Import-DetectionManifest {
         throw "Manifest file not found: $Path"
     }
 
+    # A stage manifest is a small file. A file above the limit is not read.
+    $limitBytes = 5MB
+    try {
+        $sizeBytes = (Get-Item -LiteralPath $Path -ErrorAction Stop).Length
+    } catch {
+        throw "Failed to read manifest: $($_.Exception.Message)"
+    }
+    if ($sizeBytes -gt $limitBytes) {
+        throw ("Manifest file is larger than {0} MB and was not read: {1}" -f ($limitBytes / 1MB), $Path)
+    }
+
     # -Encoding UTF8 reads a manifest with non-ASCII text correctly in Windows PowerShell 5.1, which defaults to
     # the ANSI code page. -ErrorAction Stop makes an unreadable file (a folder, a locked file) an error here
     # and not an empty manifest.
@@ -882,6 +904,137 @@ function Resolve-DetectionFields {
     }
 
     return $normalized
+}
+
+# ---------------------------------------------------------------------------
+# Imported script text: review and confirm before a run
+# ---------------------------------------------------------------------------
+
+function Get-DTScriptText {
+    <#
+    .SYNOPSIS
+        Returns the script text that a detection clause would run.
+    .DESCRIPTION
+        A Script clause gives its text. A Compound clause gives the text of each Script clause in it. Any other clause
+        gives nothing. An empty text is left out.
+    .OUTPUTS
+        [string[]]
+    #>
+    [OutputType([string[]])]
+    param([AllowNull()]$Clause)
+
+    $texts = [System.Collections.Generic.List[string]]::new()
+    if ($null -ne $Clause) {
+        if ([string]$Clause.Type -eq 'Script') {
+            if (-not [string]::IsNullOrWhiteSpace([string]$Clause.ScriptText)) { $texts.Add([string]$Clause.ScriptText) }
+        } elseif ([string]$Clause.Type -eq 'Compound') {
+            foreach ($child in @($Clause.Clauses)) {
+                if ($null -ne $child -and [string]$child.Type -eq 'Script' -and -not [string]::IsNullOrWhiteSpace([string]$child.ScriptText)) {
+                    $texts.Add([string]$child.ScriptText)
+                }
+            }
+        }
+    }
+    return $texts.ToArray()
+}
+
+function Get-DTScriptHash {
+    <#
+    .SYNOPSIS
+        Returns the SHA-256 of a script text as upper case hex. The text is read as UTF-8. A line end counts as one
+        line feed, so a text box that returns CRLF for an imported LF text gives the same hash.
+    #>
+    [OutputType([string])]
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$Text)
+
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Text.Replace("`r`n", "`n")))
+    } finally {
+        $sha.Dispose()
+    }
+    return (($bytes | ForEach-Object { $_.ToString('X2') }) -join '')
+}
+
+function Get-DTUnconfirmedImportedScript {
+    <#
+    .SYNOPSIS
+        Returns the imported script texts of a clause that the user has not confirmed yet.
+    .DESCRIPTION
+        A script text is imported when its hash is in ImportedHash. It is confirmed when its hash is in ConfirmedHash.
+        A user who edits the text changes the hash, so an edited text is no longer imported. A text that appears twice
+        in the clause is returned once.
+    .OUTPUTS
+        One object per text, with the properties Hash and Text.
+    #>
+    param(
+        [AllowNull()]$Clause,
+        [AllowNull()][string[]]$ImportedHash,
+        [AllowNull()][string[]]$ConfirmedHash
+    )
+
+    $imported  = @($ImportedHash | Where-Object { $_ })
+    $confirmed = @($ConfirmedHash | Where-Object { $_ })
+    $seen = @{}
+    $pending = [System.Collections.Generic.List[object]]::new()
+    foreach ($text in @(Get-DTScriptText -Clause $Clause)) {
+        $hash = Get-DTScriptHash -Text $text
+        if ($seen.ContainsKey($hash)) { continue }
+        $seen[$hash] = $true
+        if ($imported -contains $hash -and $confirmed -notcontains $hash) {
+            $pending.Add([pscustomobject]@{ Hash = $hash; Text = $text })
+        }
+    }
+    return $pending.ToArray()
+}
+
+function Format-DTScriptReviewText {
+    <#
+    .SYNOPSIS
+        Builds the text of the review dialog: the full text of each script, nothing cut off.
+    #>
+    [OutputType([string])]
+    param([Parameter(Mandatory)][AllowEmptyCollection()][string[]]$Text)
+
+    $count = @($Text).Count
+    $parts = for ($i = 0; $i -lt $count; $i++) {
+        $heading = if ($count -gt 1) { "Script {0} of {1} ({2} characters)" -f ($i + 1), $count, $Text[$i].Length } else { "Script ({0} characters)" -f $Text[$i].Length }
+        $heading + "`r`n" + ('-' * 40) + "`r`n" + $Text[$i]
+    }
+    return (@($parts) -join ("`r`n`r`n"))
+}
+
+function Get-DTScriptConfirmMessage {
+    <#
+    .SYNOPSIS
+        Returns the question that the user answers before an imported script runs.
+    #>
+    [OutputType([string])]
+    param()
+    return 'Run script from imported manifest? The script runs on this computer with the rights of the signed-in user. Review the full text below first.'
+}
+
+function Test-DTClauseNeedsBackground {
+    <#
+    .SYNOPSIS
+        Returns $true when a clause can take long and must run off the window thread.
+    .DESCRIPTION
+        A Script clause waits for a script. A Compound clause with a Script clause waits for each script in turn.
+        A File clause on a UNC path waits for the network. A Compound clause with such a File clause does the same.
+    #>
+    [OutputType([bool])]
+    param([AllowNull()]$Clause)
+
+    if ($null -eq $Clause) { return $false }
+    $type = [string]$Clause.Type
+    if ($type -eq 'Script') { return $true }
+    if ($type -eq 'File') { return ([string]$Clause.FilePath).Trim().StartsWith('\\', [System.StringComparison]::Ordinal) }
+    if ($type -eq 'Compound') {
+        foreach ($child in @($Clause.Clauses)) {
+            if (Test-DTClauseNeedsBackground -Clause $child) { return $true }
+        }
+    }
+    return $false
 }
 
 # ---------------------------------------------------------------------------

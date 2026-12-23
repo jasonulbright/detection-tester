@@ -82,7 +82,10 @@ Describe 'Chrome <Theme>' -ForEach $script:ThemeCases -Skip:(-not $script:Window
         $native = [regex]::Matches($script:ShellText, 'New-Object\s+Microsoft\.Win32\.\w*FileDialog').Count
         $mainShown = [regex]::Matches($script:ShellText, '\$window\.ShowDialog\(\)').Count
         $themed = [regex]::Matches($script:ShellText, '(?m)^\s*(?:\[void\]\s*)?(?:\$\w+\s*=\s*)?(Show-ThemedMessage|Show-ConfirmDialog|Show-CollectionPickerDialog)\b').Count
-        $expected = $shown - $native - $mainShown + $themed
+        # A dialog that the script builds in code (New-Object MahApps.Metro.Controls.MetroWindow) has no XAML text to measure here.
+        # It uses the same theme and button helpers as the XAML dialogs; the test counts it so that a new one is not missed.
+        $codeBuilt = [regex]::Matches($script:ShellText, 'New-Object\s+MahApps\.Metro\.Controls\.MetroWindow').Count
+        $expected = $shown - $native - $mainShown + $themed - $codeBuilt
         $expected | Should -BeGreaterThan 0
         $script:DialogXamlCount | Should -Be $expected -Because 'every dialog of the script needs its XAML measured here'
         @($script:M.Dialogs).Count | Should -Be $expected

@@ -234,6 +234,12 @@
                     Style="{DynamicResource PrimaryButtonStyle}"
                     IsDefault="True"
                     ToolTip="Test the clause on this computer."/>
+            <Button x:Name="btnCancelTest" Content="Cancel"
+                    DockPanel.Dock="Left"
+                    Style="{DynamicResource SquareInlineButtonStyle}"
+                    Margin="8,0,0,0"
+                    Visibility="Collapsed"
+                    ToolTip="Stop the test that runs in the background."/>
             <TextBlock x:Name="txtResultBadge"
                        DockPanel.Dock="Left"
                        Margin="14,0,0,0"

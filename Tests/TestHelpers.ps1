@@ -171,7 +171,7 @@ function Get-ShellRuntimePart {
         $functions[$name] = $def.Body.Extent.Text.Substring(1, $def.Body.Extent.Text.Length - 2).Replace('$PSScriptRoot', $root)
     }
     $blocks = @{}
-    foreach ($name in 'DTOnTypeChanged', 'DTGatherClause', 'DTValidateClause', 'DTPostTestResult', 'DTRunTest', 'DTRepopulateFromHistory', 'DTExportHistoryCsv', 'DTExportHistoryHtml',
+    foreach ($name in 'DTOnTypeChanged', 'DTGatherClause', 'DTValidateClause', 'DTPostTestResult', 'DTRunTest', 'DTCancelRun', 'DTReviewScripts', 'DTRepopulateFromHistory', 'DTExportHistoryCsv', 'DTExportHistoryHtml',
         'DTClearHistory', 'IARefresh', 'IAApplyFilter', 'IAOnAppSelected', 'IAUseForDetection', 'IACopyDetails', 'LoadDetectionTester', 'LoadInstalledApps', 'ShowModule',
         'ApplyTheme') {
         $blocks[$name] = Get-ShellBlockText -Name $name
