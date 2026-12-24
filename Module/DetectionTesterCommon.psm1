@@ -1041,53 +1041,25 @@ function Test-DTClauseNeedsBackground {
 # Export
 # ---------------------------------------------------------------------------
 
-function ConvertTo-DTCsvSafeValue {
-    <#
-    .SYNOPSIS
-        Stops a CSV cell from running as a formula when the file is opened in a spreadsheet.
-    .DESCRIPTION
-        A cell, or a column name, that starts with = @ (or a tab or a carriage return), or with + or - followed by text that
-        is not a number, gets a single quote in front. The cells hold registry data and script output.
-        A plain number such as -5 stays as it is.
-    #>
-    param($Value)
-    if ($null -eq $Value -or $Value -is [System.DBNull]) { return '' }
-    $text = [string]$Value
-    if ($text.Length -eq 0) { return $text }
-    $first = $text[0]
-    if ($first -eq '=' -or $first -eq '@' -or $first -eq "`t" -or $first -eq "`r") { return "'" + $text }
-    if ($first -eq '+' -or $first -eq '-') {
-        $number = [double]0
-        $isNumber = [double]::TryParse($text, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$number)
-        if (-not $isNumber) { return "'" + $text }
-    }
-    return $text
-}
-
 function Export-DetectionResultsCsv {
     <#
     .SYNOPSIS
-        Exports a DataTable of test results to CSV. A cell that a spreadsheet would run as a formula
-        gets a single quote in front (see ConvertTo-DTCsvSafeValue).
+        Exports a DataTable of test results to CSV through Export-SuiteCsv. A cell that a spreadsheet would run as a formula
+        gets a single quote in front (see ConvertTo-SuiteCsvSafeValue).
     #>
     param(
         [Parameter(Mandatory)][System.Data.DataTable]$DataTable,
         [Parameter(Mandatory)][string]$OutputPath
     )
 
-    $parentDir = Split-Path -Path $OutputPath -Parent
-    if ($parentDir -and -not (Test-Path -LiteralPath $parentDir)) {
-        New-Item -ItemType Directory -Path $parentDir -Force -ErrorAction Stop | Out-Null
-    }
-
     # Two column names can be the same after the quote prefix (=Time and '=Time). The second column gets
     # a number after its name, so that no column overwrites the value of another column.
     $reserved = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($col in $DataTable.Columns) { [void]$reserved.Add((ConvertTo-DTCsvSafeValue -Value $col.ColumnName)) }
+    foreach ($col in $DataTable.Columns) { [void]$reserved.Add((ConvertTo-SuiteCsvSafeValue -Value $col.ColumnName)) }
     $used = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
     $keys = @{}
     foreach ($col in $DataTable.Columns) {
-        $key = ConvertTo-DTCsvSafeValue -Value $col.ColumnName
+        $key = ConvertTo-SuiteCsvSafeValue -Value $col.ColumnName
         if ($used.Contains($key)) {
             $number = 2
             while ($used.Contains("$key ($number)") -or $reserved.Contains("$key ($number)")) { $number++ }
@@ -1101,12 +1073,14 @@ function Export-DetectionResultsCsv {
     foreach ($row in $DataTable.Rows) {
         $obj = [ordered]@{}
         foreach ($col in $DataTable.Columns) {
-            $obj[$keys[$col.ColumnName]] = ConvertTo-DTCsvSafeValue -Value $row[$col.ColumnName]
+            $cell = $row[$col.ColumnName]
+            if ($cell -is [System.DBNull]) { $cell = '' }
+            $obj[$keys[$col.ColumnName]] = $cell
         }
         $rows += [PSCustomObject]$obj
     }
 
-    $rows | Export-Csv -LiteralPath $OutputPath -NoTypeInformation -Encoding UTF8 -ErrorAction Stop
+    Export-SuiteCsv -InputObject $rows -Path $OutputPath
     Write-Log "Exported CSV to $OutputPath"
 }
 

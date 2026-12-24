@@ -14,6 +14,8 @@
 - Stop a timed-out script without waiting for it to finish.
 - Refuse stage manifests larger than 5 MB.
 - Write the window state file through a temp file.
+- Quote CSV cells that start with a space and then a formula sign.
+- Replace the CSV file in one step, so an interrupted export keeps the old file.
 
 ## [2026.12.19.0036] - 2026-12-19
 

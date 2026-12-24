@@ -50,7 +50,7 @@ Each defect has a test that failed on the old code and passes now. The old code 
 | 11 | The timeout message named the requested limit, not the limit that was used | `Module.Detection.Script` | `$limitSeconds` |
 | 12 | The scope filter of Installed Applications did nothing (`continue` inside a `switch`) | `Shell.Logic`, `Window` (handlers) | `if` tests |
 | 13 | A failed HTML export was logged as done, and an export error ended the tool | `Module.Export`, `Shell.Logic` | `-ErrorAction Stop`, `try` in the handlers |
-| 14 | A CSV cell that starts with `=`, `+`, `-` or `@` runs as a formula in a spreadsheet | `Module.Export` | `ConvertTo-DTCsvSafeValue` (a single quote in front) |
+| 14 | A CSV cell that starts with `=`, `+`, `-` or `@` runs as a formula in a spreadsheet | `Module.Export` | `ConvertTo-SuiteCsvSafeValue` through `Export-SuiteCsv` (a single quote in front) |
 | 15 | The title of the HTML report was split over three lines (operator precedence) | `Module.Export` | Parentheses |
 | 16 | The Options dialog title bar had 3.3:1 contrast in the light theme | `Window` | Same brushes as the main window |
 | 17 | The Copy details button was outside the window at 1024 pixels width | `Window` | Flexible filter column |
