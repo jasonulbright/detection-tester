@@ -155,7 +155,7 @@ Describe 'Export-DetectionResultsCsv' {
         @{ Cell = '@SUM(A1:A9)' }
         @{ Cell = '+cmd|''/c calc''!A1' }
         @{ Cell = '-2+3' }
-        @{ Cell = '-' }
+        @{ Cell = '-x' }
         @{ Cell = '=' }
         @{ Cell = "`t=1+1" }
         @{ Cell = "`r=1+1" }
@@ -174,6 +174,9 @@ Describe 'Export-DetectionResultsCsv' {
         @{ Cell = '+5' }
         @{ Cell = '-1.5e3' }
         @{ Cell = '-0' }
+        @{ Cell = '-' }
+        @{ Cell = '+' }
+        @{ Cell = '-1,5' }
         @{ Cell = 'plain text' }
         @{ Cell = 'a=b' }
         @{ Cell = '1.2.3' }
