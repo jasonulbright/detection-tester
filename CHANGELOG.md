@@ -16,6 +16,8 @@
 - Write the window state file through a temp file.
 - Quote CSV cells that start with a space and then a formula sign.
 - Replace the CSV file in one step, so an interrupted export keeps the old file.
+- Keep a lone minus or plus sign in a CSV cell without a quote.
+- Show only the write error when a CSV export path has an illegal character.
 
 ## [2026.12.19.0036] - 2026-12-19
 
