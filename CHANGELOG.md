@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [2026.12.24.0037] - 2026-12-24
+
+## 11 security and hardening fixes for imported scripts, stage files and exports
+
 ### Changed
 
 - Show the full text of an imported script in a review dialog.
