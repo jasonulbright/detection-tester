@@ -31,6 +31,14 @@ Run: `.\Invoke-Checks.ps1` (lint, tests, coverage floor 80%). It runs in CI on b
 | Window harness | `WindowHarness.Tests.ps1` | `Invoke-WpfSta` ends a script block that does not finish, closes the stalled session and starts a new one on the next call |
 | User guide | `Documentation.Tests.ps1` | Links, images and pages of the user guide |
 
+## Tests added on 2026-12-23 and after
+
+The counts at the top do not include these files.
+
+| File | What it covers |
+|---|---|
+| `Module.ImportedScript.Tests.ps1` | Imported script text, its confirmation, background tests, the manifest size limit and a script that blocks |
+
 ## Defects found by the tests
 
 Each defect has a test that failed on the old code and passes now. The old code ran 91 failing tests of the new suite on Windows PowerShell 5.1.

@@ -27,8 +27,10 @@ None.
 | MATCH (`<operator>`): '`<found>`' vs '`<expected>`' | The clause is detected. With a negative test this gives **Fail**. | None. |
 | Import failed: The manifest could not be imported. Select a stage-manifest.json file with a Detection block. | The manifest could not be read. The log has the reason. See [Import a manifest](../core/import-manifest.md). | Fix the file. |
 | Export failed: The history could not be saved. Select a folder that you can write to. | The export could not write the file. The log has the reason. | Select another folder. |
-| Running... | A script test runs. | Wait. The time limit is 30 seconds. |
-| Error | A script test failed. | Review the detail line and the log. |
+| Running... | A background test runs. | Wait, or select **Cancel**. Each script has a time limit of 30 seconds. |
+| Canceled: The test was canceled. | You selected **Cancel** while a test ran. | None. |
+| Canceled: The imported script did not run. | You selected **Cancel** in the dialog `Run Imported Script`. | Select **Test Detection** again to run it. |
+| Error | A background test failed. | Review the detail line and the log. |
 
 ### Log
 
