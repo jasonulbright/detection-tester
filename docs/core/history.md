@@ -58,6 +58,7 @@ Select **Clear**. The grid is empty. Nothing asks for a confirmation.
 - The history lives in memory. It is lost when you close the tool.
 - A script test that ends with an error adds no row, and the exports omit it.
 - **Export CSV**, **Export HTML** and **Clear** work on all rows. They have no selection.
+- In a CSV file, a text value that a spreadsheet reads as a formula gets a single quote in front of it. A number, such as `-5`, stays as it is. The tool replaces an old file in one step, so an interrupted export keeps the old file.
 
 ## Troubleshooting
 

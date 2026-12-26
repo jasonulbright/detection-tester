@@ -86,7 +86,11 @@ With HKCU and the 32-bit view the same key gives a different answer, because the
 
 1. Select the type **Script**.
 2. Enter the PowerShell script in the box. The clause passes when the script writes any text to the output.
-3. Select **Test Detection**. The test runs in the background with a time limit of 30 seconds, and the window stays usable.
+3. Select **Test Detection**. The test runs in the background with a time limit of 30 seconds, and the window stays usable. A **Cancel** button shows while the test runs. Select it to stop the test. The result shows **Canceled**.
+
+A **File** test on a UNC path and a Compound detection that has a script or a UNC path run in the background in the same way. Each script in a Compound detection has its own limit of 30 seconds.
+
+A script from an imported manifest needs a confirmation before its first run. See [Import a manifest](import-manifest.md).
 
 ![The Script type](../images/type-script.png)
 
