@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Never remove or change the capture lock of another owner.
+- Stop a guide capture that loses its lock, and keep other files.
+
 ## [2026.12.24.0037] - 2026-12-24
 
 ## 11 security and hardening fixes for imported scripts, stage files and exports
