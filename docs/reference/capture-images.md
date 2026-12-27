@@ -26,7 +26,7 @@ A section uses the state that the sections before it leave: the history rows and
 ```
 
 - The lab computer needs an interactive session of the account in `-LogonUser`.
-- One capture runs at a time on a lab computer. The script takes the lock `C:\guide\capture.lock` and waits up to `-LockWaitMinutes` (default 90) for another capture.
+- One capture runs at a time on a lab computer. The script takes the lock `C:\guide\capture.lock` and waits up to `-LockWaitMinutes` (default 90) for another capture. It never renames, removes or changes the lock of another owner, whatever its age. Remove a lock that was left behind by hand, only when you know that the run ended.
 - `-Section 'light theme'` runs one section. `-Image options-about` copies only that image into `docs/images`.
 - Only images that already exist in `docs/images` are replaced. `-AddNew` also adds new ones.
 - A run without `-Section` stops and replaces no image when a step did not take an image of `docs/images`.
