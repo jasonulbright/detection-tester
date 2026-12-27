@@ -10,6 +10,7 @@
 # read-only text boxes, data grid columns and items inside a template.
 
 BeforeDiscovery {
+    . "$PSScriptRoot\SourceFiles.ps1"
     $script:TtAudited = @(
         'cboType', 'rkvHiveHKLM', 'rkvHiveHKCU', 'rkvView64', 'rkvView32', 'rkvKeyPath', 'rkvValueName', 'rkvOperator', 'rkvExpected',
         'rkHiveHKLM', 'rkHiveHKCU', 'rkView64', 'rkView32', 'rkKeyPath',
@@ -20,6 +21,7 @@ BeforeDiscovery {
 }
 
 BeforeAll {
+    . "$PSScriptRoot\SourceFiles.ps1"
     $script:TtRepoRoot = Split-Path -Parent $PSScriptRoot
     $script:TtNamespace = 'http://schemas.microsoft.com/winfx/2006/xaml/presentation'
     $script:TtKeyNamespace = 'http://schemas.microsoft.com/winfx/2006/xaml'
@@ -45,7 +47,7 @@ BeforeAll {
     # Every XAML document of the app: the XAML files and the XAML here-strings of the scripts.
     function Get-TtDocument {
         $docs = @()
-        $files = @(Get-ChildItem -LiteralPath $script:TtRepoRoot -File -Recurse | Where-Object { (Get-TtRelativePath $_.FullName) -notmatch $script:TtExcluded })
+        $files = @(Get-ChildItem -LiteralPath $script:TtRepoRoot -File -Recurse | Select-SourceFile -Root $script:TtRepoRoot | Where-Object { (Get-TtRelativePath $_.FullName) -notmatch $script:TtExcluded })
         foreach ($f in @($files | Where-Object { $_.Extension -eq '.xaml' })) {
             $docs += @{ Source = (Get-TtRelativePath $f.FullName); Text = (Get-Content -LiteralPath $f.FullName -Raw) }
         }
